@@ -89,14 +89,32 @@ parameters:
             min: 0
             max: 2000000
 
-        SENS_ZK_PITCH_S:
+        SENS_ZK_ELVTR_S:
             description:
-                  short: Угол тангажа на начало взлёта
-                  long: Значение угла тангажа перед началом взлёта, град
+                  short: Угол руля высоты на начало взлёта
+                  long: Значение угла руля высоты перед началом взлёта, град
             type: float
             default: 7
             min: 0
             max: 360
+
+        SENS_ZK_ELV_MAX:
+            description:
+                  short: Максимальный угол руля высоты
+                  long: Значение максимального угла руля высоты, град
+            type: float
+            default: 7
+            min: 0
+            max: 360
+
+        SENS_ZK_ELV_CH:
+            description:
+                  short: Канал управления рулём высоты
+                  long: Указать канал (1..16) для управления рулём высоты. 0 - канал не назначен.
+            type: int32
+            default: 0
+            min: 0
+            max: 16
 
         SENS_ZK_PITCH_F:
             description:

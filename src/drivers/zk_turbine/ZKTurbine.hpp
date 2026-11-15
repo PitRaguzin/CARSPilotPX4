@@ -376,7 +376,7 @@ private:
     uint8_t _buffer[64];                ///< Буфер для чтения данных из порта UART
     int32_t _turbine_port_val{0};       ///< Переменная для хранения значения порта, прочитанного из параметров
     int32_t _last_out_channel_num{-1};  ///< Тип интерфейса для управления включением работы турбины
-    int _pitch_channel{2};              ///< Канал управления рулём тангажа
+    int _elevator_channel{2};           ///< Канал управления рулём высоты
     bool _is_work{false};               ///< Статус включения рабочего режима
     bool _is_armed{false};              ///< Статус arm
     bool _is_takeoff{false};            ///< Активность взлёта
@@ -397,7 +397,8 @@ private:
     float _takeoff_x_overdrive;                     ///< Перегрузка по оси X, м/с^2
     uint64_t _takeoff_x_overdrive_timeout;          ///< Время ожидания перегрузки по оси X, с
     uint64_t _takeoff_x_overdrive_time;             ///< Время перегрузки по оси X, с
-    float _takeoff_pitch_angle_start;               ///< Угол тангажа на начало взлёта, град
+    float _takeoff_elevator_angle_start;            ///< Угол руля высоты на начало взлёта, град
+    float _takeoff_elevator_angle_max;              ///< Максимальный угол руля высоты, град
     float _takeoff_pitch_angle_finish;              ///< Угол тангажа на окончание взлёта, град
     bool _is_overdrive{false};                      ///< Флаг наличия указанной перегрузки
     float _current_x_overdrive;                     ///< Текущее ускорение по оси X, м/с^2
@@ -424,7 +425,9 @@ private:
         (ParamFloat<px4::params::SENS_ZK_OVERDRV>) _param_sens_zk_overdrv,
         (ParamFloat<px4::params::SENS_ZK_OVDR_TO>) _param_sens_zk_ovdr_to,
         (ParamFloat<px4::params::SENS_ZK_OVDRV_T>) _param_sens_zk_ovdrv_t,
-        (ParamFloat<px4::params::SENS_ZK_PITCH_S>) _param_sens_zk_pitch_s,
+        (ParamFloat<px4::params::SENS_ZK_ELVTR_S>) _param_sens_zk_elvtr_s,
+        (ParamFloat<px4::params::SENS_ZK_ELV_MAX>) _param_sens_zk_elv_max,
+        (ParamInt<px4::params::SENS_ZK_ELV_CH>) _param_sens_zk_elv_ch,
         (ParamFloat<px4::params::SENS_ZK_PITCH_F>) _param_sens_zk_pitch_f,
         (ParamInt<px4::params::SENS_ZK_KSW_CH>) _param_sens_zk_ksw_ch
     )

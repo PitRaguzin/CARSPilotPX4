@@ -62,7 +62,11 @@ int ZKTurbine::task_main()
             _takeoff_x_overdrive = _param_sens_zk_overdrv.get() * g;
             _takeoff_x_overdrive_timeout = _param_sens_zk_ovdr_to.get() * 1000000;
             _takeoff_x_overdrive_time = _param_sens_zk_ovdrv_t.get() * 1000000;
-            _takeoff_pitch_angle_start = _param_sens_zk_pitch_s.get();
+            _takeoff_elevator_angle_start = _param_sens_zk_elvtr_s.get();
+            _takeoff_elevator_angle_max = _param_sens_zk_elv_max.get();
+
+            user_channel = _param_sens_zk_elv_ch.get();
+            _elevator_channel = (user_channel >= 0 && user_channel <= 16) ? user_channel - 1 : -1;
             _takeoff_pitch_angle_finish = _param_sens_zk_pitch_f.get();
 
             user_channel = _param_sens_zk_ksw_ch.get();
@@ -116,7 +120,7 @@ int ZKTurbine::task_main()
                 PX4_INFO("Activating: %s", turbine_should_on ? "ON" : "OFF");
             }
 
-            _current_pitch_angle = outputs.output[_pitch_channel] * 180;
+            _current_pitch_angle = outputs.output[_elevator_channel] * _takeoff_elevator_angle_max;
         }
 
         // 1.5. Проверка обновления значения уровня подачи газа
@@ -141,9 +145,26 @@ int ZKTurbine::task_main()
             m_mode = new_turbine_status;
             PX4_INFO("Set mode: %s", m_mode == SW_1::ControlEngineIntoStopState ? "STOP" : m_mode == SW_1::ControlEngineIntoRunningState ? "RUN" : "STANDBY");
         }
-
+////////////////////////// PR: ЗАГЛУШКА ДЛЯ ОТЛАДКИ!!!!!!!!!!!!!!! //////////////////////////////
+if (_current_takeoff_state == TakeoffState::SetIdle)
+{
+    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_idle_speed + 1 : _takeoff_idle_speed - 1;
+}
+if (_current_takeoff_state == TakeoffState::SetMaxSpeed)
+{
+    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_max_rpm_speed - 1 : _takeoff_max_rpm_speed + 1;
+}
+////////////////////////// PR: ЗАГЛУШКА ДЛЯ ОТЛАДКИ!!!!!!!!!!!!!!! //////////////////////////////
+////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
+static uint64_t ttt = hrt_absolute_time() + 5000000;
+if (ttt < hrt_absolute_time())
+{
+    ttt = hrt_absolute_time() + 5000000;
+    PX4_INFO("PRM = %u", m_rpm);
+}
+////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
         // 2.2. Управление взлётом (здесь может заменяться значение подаваемого газа)
-        if (_is_takeoff && m_mode == SW_1::ControlEngineIntoRunningState) // Если режим взлёта и турбина включена (соответственно заармелена и включен рабочий режим)
+        if (_is_takeoff && m_mode == SW_1::ControlEngineIntoRunningState /*&& m_throttle >= 50*/) // Если режим взлёта и турбина включена (соответственно заармелена и включен рабочий режим)
         {
             // Этап 1. Выход на холостые обороты
             if (_current_takeoff_state == TakeoffState::SetIdle)
@@ -154,6 +175,7 @@ int ZKTurbine::task_main()
                 {
                     if (wait_time == 0) // Не назначили время ожидания работы на холостом ходу
                     {
+                        PX4_INFO("TakeoffState: RPM=%u - waiting for timeout", m_rpm);
                         wait_time = hrt_absolute_time() + _takeoff_idle_time;
                         _takeoff_state_timeout+= _takeoff_idle_time + 1000000; // Чтобы не было проблемы из-за того, что осталось меньше, чем нужно поработать
                     }
@@ -172,18 +194,18 @@ int ZKTurbine::task_main()
             if (_current_takeoff_state == TakeoffState::SetMaxSpeed)
             {
                 m_setThrottle = 1000;
-                if (m_rpm <= _takeoff_max_rpm_speed)
+                if (m_rpm >= _takeoff_max_rpm_speed)
                 {
-//                    _current_takeoff_state = TakeoffState::SetKillswitch;
-//                    PX4_INFO("TakeoffState: %s", "overdrive by x-axis.");
+                    _current_takeoff_state = TakeoffState::SetKillswitch;
+                    PX4_INFO("TakeoffState: %s", "overdrive by x-axis.");
 //                    _takeoff_state_timeout = hrt_absolute_time() + _takeoff_x_overdrive_timeout;
 //                    _is_overdrive = false;
 //
-//                    if (_takeoff_killswitch_channel_num != -1)
-//                    {
-//                        sendServo(_takeoff_killswitch_channel_num, 1.0f);
+                    if (_takeoff_killswitch_channel_num != -1)
+                    {
+                        sendServo(_takeoff_killswitch_channel_num, 1.0f);
 //                        _takeoff_killswitch_timeout = hrt_absolute_time() + 2000000;
-//                    }
+                    }
 //                    else
 //                    {
 //                        PX4_ERR("TakeoffState: ERROR! No killswitch output number");
@@ -226,7 +248,7 @@ int ZKTurbine::task_main()
                         _current_takeoff_state = TakeoffState::Pitching;
                         PX4_INFO("TakeoffState: %s", "pitch control");
                         _takeoff_state_timeout = UINT64_MAX;
-                        sendServo(_pitch_channel, _takeoff_pitch_angle_start / 180.0f);
+                        sendServo(_elevator_channel, _takeoff_elevator_angle_start / _takeoff_elevator_angle_max);
                     }
                 }
                 else
@@ -243,8 +265,11 @@ int ZKTurbine::task_main()
                     cmd.timestamp = hrt_absolute_time();
                     cmd.command = vehicle_command_s::VEHICLE_CMD_DO_SET_MODE; // MAV_CMD_DO_SET_MODE
                     cmd.param1 = 1.0f; // MAV_MODE_FLAG_CUSTOM_MODE_ENABLED - базовый режим (для кастомных режимов PX4 всегда 1.0)
-                    cmd.param2 = 3.0f; // PX4_CUSTOM_MAIN_MODE_AUTO - задаем Main Mode
-                    cmd.param3 = 3.0f; // PX4_CUSTOM_SUB_MODE_AUTO_LOITER - задаем Sub Mode (переключение в режим HOLD (Loiter))
+                    cmd.param2 = 1.0f; // PX4_CUSTOM_MAIN_MODE_STABILIZED (Main Mode = 1)
+                    cmd.param3 = 0.0f; // Sub Mode для Stabilized отсутствует (0.0f)
+//                    cmd.param1 = 1.0f; // MAV_MODE_FLAG_CUSTOM_MODE_ENABLED - базовый режим (для кастомных режимов PX4 всегда 1.0)
+//                    cmd.param2 = 3.0f; // PX4_CUSTOM_MAIN_MODE_AUTO - задаем Main Mode
+//                    cmd.param3 = 3.0f; // PX4_CUSTOM_SUB_MODE_AUTO_LOITER - задаем Sub Mode (переключение в режим HOLD (Loiter))
                     cmd.target_system = 1;
                     cmd.target_component = 1;
                     cmd.source_system = 1;
@@ -260,13 +285,16 @@ int ZKTurbine::task_main()
                 PX4_ERR("TakeoffState: %s", "takeoff fail");
                 sendServo(_last_out_channel_num, 0.0f);// Выключение входа для is working
 
-                // ТУДУ: (Это правильно?????) Отправка в режим Hold (Loiter)
+                // ТУДУ: (Это правильно?????) Отправка в режим Stab
                 vehicle_command_s cmd{};
                 cmd.timestamp = hrt_absolute_time();
                 cmd.command = vehicle_command_s::VEHICLE_CMD_DO_SET_MODE; // MAV_CMD_DO_SET_MODE
                 cmd.param1 = 1.0f; // MAV_MODE_FLAG_CUSTOM_MODE_ENABLED - базовый режим (для кастомных режимов PX4 всегда 1.0)
-                cmd.param2 = 3.0f; // PX4_CUSTOM_MAIN_MODE_AUTO - задаем Main Mode
-                cmd.param3 = 3.0f; // PX4_CUSTOM_SUB_MODE_AUTO_LOITER - задаем Sub Mode (переключение в режим HOLD (Loiter))
+                cmd.param2 = 1.0f; // PX4_CUSTOM_MAIN_MODE_STABILIZED (Main Mode = 1)
+                cmd.param3 = 0.0f; // Sub Mode для Stabilized отсутствует (0.0f)
+//                cmd.param1 = 1.0f; // MAV_MODE_FLAG_CUSTOM_MODE_ENABLED - базовый режим (для кастомных режимов PX4 всегда 1.0)
+//                cmd.param2 = 3.0f; // PX4_CUSTOM_MAIN_MODE_AUTO - задаем Main Mode
+//                cmd.param3 = 3.0f; // PX4_CUSTOM_SUB_MODE_AUTO_LOITER - задаем Sub Mode (переключение в режим HOLD (Loiter))
                 cmd.target_system = 1;
                 cmd.target_component = 1;
                 cmd.source_system = 1;
@@ -431,7 +459,8 @@ bool ZKTurbine::checkPacket(const ReceivePacket &p) const
 
 void ZKTurbine::parseData(ReceivePacket p)
 {
-    m_rpm = (uint32_t)p.data.RPM * 10;
+    if ((ReadCommand)p.data.Command >= ReadCommand::ID_1 && (ReadCommand)p.data.Command <= ReadCommand::ID_9)
+        m_rpm = (uint32_t)p.data.RPM * 10;
 
     switch ((ReadCommand)p.data.Command)
     {
