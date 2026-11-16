@@ -146,22 +146,22 @@ int ZKTurbine::task_main()
             PX4_INFO("Set mode: %s", m_mode == SW_1::ControlEngineIntoStopState ? "STOP" : m_mode == SW_1::ControlEngineIntoRunningState ? "RUN" : "STANDBY");
         }
 ////////////////////////// PR: ЗАГЛУШКА ДЛЯ ОТЛАДКИ!!!!!!!!!!!!!!! //////////////////////////////
-if (_current_takeoff_state == TakeoffState::SetIdle)
-{
-    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_idle_speed + 1 : _takeoff_idle_speed - 1;
-}
-if (_current_takeoff_state == TakeoffState::SetMaxSpeed)
-{
-    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_max_rpm_speed - 1 : _takeoff_max_rpm_speed + 1;
-}
+//if (_current_takeoff_state == TakeoffState::SetIdle)
+//{
+//    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_idle_speed + 1 : _takeoff_idle_speed - 1;
+//}
+//if (_current_takeoff_state == TakeoffState::SetMaxSpeed)
+//{
+//    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_max_rpm_speed - 1 : _takeoff_max_rpm_speed + 1;
+//}
 ////////////////////////// PR: ЗАГЛУШКА ДЛЯ ОТЛАДКИ!!!!!!!!!!!!!!! //////////////////////////////
 ////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
-static uint64_t ttt = hrt_absolute_time() + 5000000;
-if (ttt < hrt_absolute_time())
-{
-    ttt = hrt_absolute_time() + 5000000;
-    PX4_INFO("PRM = %u", m_rpm);
-}
+//static uint64_t ttt = hrt_absolute_time() + 5000000;
+//if (ttt < hrt_absolute_time())
+//{
+//    ttt = hrt_absolute_time() + 5000000;
+//    PX4_INFO("PRM = %u", m_rpm);
+//}
 ////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
         // 2.2. Управление взлётом (здесь может заменяться значение подаваемого газа)
         if (_is_takeoff && m_mode == SW_1::ControlEngineIntoRunningState /*&& m_throttle >= 50*/) // Если режим взлёта и турбина включена (соответственно заармелена и включен рабочий режим)
@@ -171,7 +171,7 @@ if (ttt < hrt_absolute_time())
             {
                 static uint64_t wait_time = 0;
                 m_setThrottle = 0;
-                if (m_rpm <= _takeoff_idle_speed)
+                if (m_rpm >= _takeoff_idle_speed - 2000 && m_rpm <= _takeoff_idle_speed + 2000)
                 {
                     if (wait_time == 0) // Не назначили время ожидания работы на холостом ходу
                     {
@@ -180,7 +180,7 @@ if (ttt < hrt_absolute_time())
                         _takeoff_state_timeout+= _takeoff_idle_time + 1000000; // Чтобы не было проблемы из-за того, что осталось меньше, чем нужно поработать
                     }
 
-                    if (wait_time <= hrt_absolute_time())
+                    if (wait_time != 0 && wait_time <= hrt_absolute_time())
                     {
                         wait_time = 0;
                         _current_takeoff_state = TakeoffState::SetMaxSpeed;
