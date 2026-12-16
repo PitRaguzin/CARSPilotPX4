@@ -393,6 +393,7 @@ private:
     uint64_t _takeoff_idle_time;                    ///< Время работы турбины на холостом ходу, мкс
     uint64_t _takeoff_idle_speed;                   ///< Значение RPM для обротов холостого хода
     uint64_t _takeoff_max_rpm_timeout;              ///< Время установки обротов турбины в значение максимального газа, мкс
+    uint64_t _takeoff_max_rpm_time;                 ///< Время работы турбины на максимальных оборотах, мкс
     uint64_t _takeoff_max_rpm_speed;                ///< Значение RPM для обротов максимального газа
     float _takeoff_x_overdrive;                     ///< Перегрузка по оси X, м/с^2
     uint64_t _takeoff_x_overdrive_timeout;          ///< Время ожидания перегрузки по оси X, с
@@ -421,6 +422,7 @@ private:
         (ParamInt<px4::params::SENS_ZK_IDLE_TO>) _param_sens_zk_idle_to,
         (ParamInt<px4::params::SENS_ZK_IDLE_SP>) _param_sens_zk_idle_sp,
         (ParamInt<px4::params::SENS_ZK_MAX_TO>) _param_sens_zk_max_to,
+        (ParamInt<px4::params::SENS_ZK_MAX_T>) _param_sens_zk_max_t,
         (ParamInt<px4::params::SENS_ZK_MAX_SP>) _param_sens_zk_max_sp,
         (ParamFloat<px4::params::SENS_ZK_OVERDRV>) _param_sens_zk_overdrv,
         (ParamFloat<px4::params::SENS_ZK_OVDR_TO>) _param_sens_zk_ovdr_to,
@@ -449,7 +451,7 @@ private:
     float m_ignPumpVoltage;                         ///< Ignition pump voltage (В)
     uint8_t m_acceleration;                         ///< Ускорение
     uint8_t m_deceleration;                         ///< Замедление
-    uint32_t m_maxRPM;                              ///< Максимальное значение оборотов двигателя в минуту
+    uint32_t m_maxRPM = 0;                          ///< Максимальное значение оборотов двигателя в минуту
     float m_maxPumpVoltage;                         ///< Максимальное значение напряжения насоса (В)
     uint8_t m_protocolVersion;                      ///< Версия протокола
     DataUpdateRate m_updateRate;                    ///< Значение частоты обновления данных

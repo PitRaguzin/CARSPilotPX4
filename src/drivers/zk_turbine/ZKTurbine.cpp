@@ -58,6 +58,7 @@ int ZKTurbine::task_main()
             _takeoff_idle_time = _param_sens_zk_idle_t.get() * 1000000;
             _takeoff_idle_speed = _param_sens_zk_idle_sp.get();
             _takeoff_max_rpm_timeout = _param_sens_zk_max_to.get() * 1000000;
+            _takeoff_max_rpm_time = _param_sens_zk_max_t.get() * 1000000;
             _takeoff_max_rpm_speed = _param_sens_zk_max_sp.get();
             _takeoff_x_overdrive = _param_sens_zk_overdrv.get() * g;
             _takeoff_x_overdrive_timeout = _param_sens_zk_ovdr_to.get() * 1000000;
@@ -148,20 +149,20 @@ int ZKTurbine::task_main()
 ////////////////////////// PR: ЗАГЛУШКА ДЛЯ ОТЛАДКИ!!!!!!!!!!!!!!! //////////////////////////////
 //if (_current_takeoff_state == TakeoffState::SetIdle)
 //{
-//    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_idle_speed + 1 : _takeoff_idle_speed - 1;
+//    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 10000000) ? _takeoff_idle_speed + 2001 : _takeoff_idle_speed - 1;
 //}
 //if (_current_takeoff_state == TakeoffState::SetMaxSpeed)
 //{
-//    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 1000000) ? _takeoff_max_rpm_speed - 1 : _takeoff_max_rpm_speed + 1;
+//    m_rpm = (_takeoff_state_timeout - hrt_absolute_time() > 10000000) ? _takeoff_max_rpm_speed - 1 : _takeoff_max_rpm_speed + 1;
 //}
 ////////////////////////// PR: ЗАГЛУШКА ДЛЯ ОТЛАДКИ!!!!!!!!!!!!!!! //////////////////////////////
 ////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
-//static uint64_t ttt = hrt_absolute_time() + 5000000;
-//if (ttt < hrt_absolute_time())
-//{
-//    ttt = hrt_absolute_time() + 5000000;
-//    PX4_INFO("PRM = %u", m_rpm);
-//}
+static uint64_t ttt = hrt_absolute_time() + 5000000;
+if (ttt < hrt_absolute_time())
+{
+    ttt = hrt_absolute_time() + 5000000;
+    PX4_INFO("RPM = %u", m_rpm);
+}
 ////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
         // 2.2. Управление взлётом (здесь может заменяться значение подаваемого газа)
         if (_is_takeoff && m_mode == SW_1::ControlEngineIntoRunningState /*&& m_throttle >= 50*/) // Если режим взлёта и турбина включена (соответственно заармелена и включен рабочий режим)
@@ -170,7 +171,7 @@ int ZKTurbine::task_main()
             if (_current_takeoff_state == TakeoffState::SetIdle)
             {
                 static uint64_t wait_time = 0;
-                m_setThrottle = 0;
+                m_setThrottle = (m_maxRPM == 0 || wait_time != 0) ? 0 : 1000 * _takeoff_idle_speed / m_maxRPM;
                 if (m_rpm >= _takeoff_idle_speed - 2000 && m_rpm <= _takeoff_idle_speed + 2000)
                 {
                     if (wait_time == 0) // Не назначили время ожидания работы на холостом ходу
@@ -184,6 +185,7 @@ int ZKTurbine::task_main()
                     {
                         wait_time = 0;
                         _current_takeoff_state = TakeoffState::SetMaxSpeed;
+                        PX4_INFO("RPM = %u", m_rpm);
                         PX4_INFO("TakeoffState: %s", "set max speed");
                         _takeoff_state_timeout = hrt_absolute_time() + _takeoff_max_rpm_timeout;
                     }
@@ -193,39 +195,53 @@ int ZKTurbine::task_main()
             // Этап 2. Выход на максимальный газ
             if (_current_takeoff_state == TakeoffState::SetMaxSpeed)
             {
+                static uint64_t wait_time = 0;
                 m_setThrottle = 1000;
                 if (m_rpm >= _takeoff_max_rpm_speed)
                 {
-                    _current_takeoff_state = TakeoffState::SetKillswitch;
-                    PX4_INFO("TakeoffState: %s", "overdrive by x-axis.");
-//                    _takeoff_state_timeout = hrt_absolute_time() + _takeoff_x_overdrive_timeout;
-//                    _is_overdrive = false;
-//
-                    if (_takeoff_killswitch_channel_num != -1)
+                    if (wait_time == 0) // Не назначили время ожидания работы на максимальных оборотах
                     {
-                        sendServo(_takeoff_killswitch_channel_num, 1.0f);
-//                        _takeoff_killswitch_timeout = hrt_absolute_time() + 2000000;
+                        PX4_INFO("TakeoffState: RPM=%u - waiting for timeout", m_rpm);
+                        wait_time = hrt_absolute_time() + _takeoff_max_rpm_time;
+                        _takeoff_state_timeout+= _takeoff_max_rpm_time + 1000000; // Чтобы не было проблемы из-за того, что осталось меньше, чем нужно поработать
                     }
-//                    else
-//                    {
-//                        PX4_ERR("TakeoffState: ERROR! No killswitch output number");
-//                        _takeoff_state_timeout = hrt_absolute_time() - 1;
-//                    }
 
-                    PX4_INFO("TakeoffState: %s", "set stab.");
-                    sendServo(_takeoff_killswitch_channel_num, 1.0f);
-                    vehicle_command_s cmd{};
-                    cmd.timestamp = hrt_absolute_time();
-                    cmd.command = vehicle_command_s::VEHICLE_CMD_DO_SET_MODE; // MAV_CMD_DO_SET_MODE
-                    cmd.param1 = 1.0f; // MAV_MODE_FLAG_CUSTOM_MODE_ENABLED - базовый режим (для кастомных режимов PX4 всегда 1.0)
-                    cmd.param2 = 1.0f; // PX4_CUSTOM_MAIN_MODE_STABILIZED (Main Mode = 1)
-                    cmd.param3 = 0.0f; // Sub Mode для Stabilized отсутствует (0.0f)
-                    cmd.target_system = 1;
-                    cmd.target_component = 1;
-                    cmd.source_system = 1;
-                    cmd.source_component = 1; // Можно указать компонент вашего драйвера
-                    cmd.from_external = false; // Важно: команда генерируется внутри прошивки
-                    _vehicle_command_pub.publish(cmd);
+                    if (wait_time != 0 && wait_time <= hrt_absolute_time())
+                    {
+                        wait_time = 0;
+                        _current_takeoff_state = TakeoffState::NoTakeoff;
+//                        _current_takeoff_state = TakeoffState::SetKillswitch;
+//                        PX4_INFO("TakeoffState: %s", "overdrive by x-axis");
+//                        _takeoff_state_timeout = hrt_absolute_time() + _takeoff_x_overdrive_timeout;
+//                        _is_overdrive = false;
+
+                        if (_takeoff_killswitch_channel_num != -1)
+                        {
+                            sendServo(_takeoff_killswitch_channel_num, 1.0f);
+                            PX4_INFO("TakeoffState: %s", "set killswitch");
+//                            _takeoff_killswitch_timeout = hrt_absolute_time() + 2000000;
+                        }
+                        else
+                        {
+                            PX4_ERR("TakeoffState: ERROR! No killswitch output number");
+//                            _takeoff_state_timeout = hrt_absolute_time() - 1;
+                        }
+
+                        PX4_INFO("PRM = %u", m_rpm);
+                        PX4_INFO("TakeoffState: %s", "set stab.");
+                        vehicle_command_s cmd{};
+                        cmd.timestamp = hrt_absolute_time();
+                        cmd.command = vehicle_command_s::VEHICLE_CMD_DO_SET_MODE; // MAV_CMD_DO_SET_MODE
+                        cmd.param1 = 1.0f; // MAV_MODE_FLAG_CUSTOM_MODE_ENABLED - базовый режим (для кастомных режимов PX4 всегда 1.0)
+                        cmd.param2 = 1.0f; // PX4_CUSTOM_MAIN_MODE_STABILIZED (Main Mode = 1)
+                        cmd.param3 = 0.0f; // Sub Mode для Stabilized отсутствует (0.0f)
+                        cmd.target_system = 1;
+                        cmd.target_component = 1;
+                        cmd.source_system = 1;
+                        cmd.source_component = 1; // Можно указать компонент вашего драйвера
+                        cmd.from_external = false; // Важно: команда генерируется внутри прошивки
+                        _vehicle_command_pub.publish(cmd);
+                    }
                 }
             }
 

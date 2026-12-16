@@ -53,6 +53,15 @@ parameters:
             min: 0
             max: 3600
 
+        SENS_ZK_MAX_T:
+            description:
+                  short: Время работы на максимальных оборотах
+                  long: Установка времени работы турбины на максимальных оборотах, с
+            type: int32
+            default: 3
+            min: 0
+            max: 3600
+
         SENS_ZK_MAX_SP:
             description:
                   short: Маскимальные обороты турбины
