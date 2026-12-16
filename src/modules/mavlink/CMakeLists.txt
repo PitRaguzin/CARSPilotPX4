@@ -147,6 +147,10 @@ px4_add_module(
 	UNITY_BUILD
 	)
 
+target_compile_definitions(modules__mavlink PRIVATE
+	MAVLINK_EXTENSION_STREAMS_HEADER="${PX4_SOURCE_DIR}/src/drivers/wh/WH_STATUS.hpp"
+)
+
 if(CONFIG_DRIVERS_SERIALPASSTHROUGH)
 	target_link_libraries(modules__mavlink PRIVATE drivers__serialpassthrough)
 endif()

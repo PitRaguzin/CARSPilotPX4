@@ -1,0 +1,13 @@
+module_name: wh
+
+parameters:
+  - group: Sensors # Для драйверов чаще используют существующую группу Sensors
+    definitions:
+      SENS_WH_TYPE:
+        description:
+          short: Тип БЧ
+        type: enum
+        values:
+          0: Не используется
+          1: ШИМ
+        default: 0

@@ -1,0 +1,5 @@
+config WH_WHPWM
+	bool "Enable PWM warhead"
+	default y
+	---help---
+		Include PWM realization in WH

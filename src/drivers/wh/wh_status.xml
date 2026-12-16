@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<mavlink>
+  <!-- Подключаем стандартный диалект PX4 целиком -->
+  <include>development.xml</include>
+
+  <messages>
+    <message id="54321" name="WH_STATUS">
+      <description>WH status</description>
+      <field type="uint64_t" name="timestamp" units="ms">Timestamp (time since system boot).</field>
+      <field type="uint64_t" name="last_change_us" units="us">Time of a last change.</field>
+      <field type="uint8_t" name="wh_state">WH status.</field>
+      <field type="uint8_t" name="ndc_state">NDC status.</field>
+    </message>
+  </messages>
+</mavlink>

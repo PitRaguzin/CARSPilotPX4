@@ -56,6 +56,8 @@
 #include <uORB/SubscriptionMultiArray.hpp>
 #include <uORB/topics/vehicle_status.h>
 
+#include "../../drivers/wh/WH_STATUS.hpp"
+
 #include "streams/ACTUATOR_OUTPUT_STATUS.hpp"
 #include "streams/ALTITUDE.hpp"
 #include "streams/ATTITUDE.hpp"
@@ -536,6 +538,9 @@ static constexpr StreamListItem streams_list[] = {
 #if defined(GLOBAL_POSITION_SENSOR_HPP)
 	create_stream_list_item<MavlinkStreamGlobalPositionSensor>(),
 #endif // GLOBAL_POSITION_SENSOR_HPP
+#if defined(WH_STATUS_HPP)
+	create_stream_list_item<MavlinkStreamWHStatus>(),
+#endif // WH_STATUS_HPP
 };
 
 const char *get_stream_name(const uint16_t msg_id)

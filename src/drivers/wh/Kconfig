@@ -1,0 +1,9 @@
+menuconfig DRIVERS_WH
+	bool "wh"
+	default n
+	---help---
+		Enable support for warhead
+
+if DRIVERS_WH
+	rsource "whpwm/Kconfig"
+endif

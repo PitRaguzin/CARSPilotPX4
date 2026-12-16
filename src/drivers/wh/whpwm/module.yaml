@@ -1,0 +1,31 @@
+module_name: PWM warhead Driver
+
+parameters:
+    - group: Sensors
+      definitions:
+        SENS_WH_TELM_CH:
+            description:
+                  short: Канал для получения телеметрии от БЧ
+                  long: Указать канал (1..16) для получения телеметрии от БЧ. 0 - канал не назначен.
+            type: int32
+            default: 0
+            min: 0
+            max: 16
+
+        SENS_WH_COCK_CH:
+            description:
+                  short: Канал для управления взведением БЧ
+                  long: Указать канал (1..16) для управления взведением БЧ. 0 - канал не назначен.
+            type: int32
+            default: 0
+            min: 0
+            max: 16
+
+        SENS_WH_DETN_CH:
+            description:
+                  short: Канал для управления подрывом БЧ
+                  long: Указать канал (1..16) для управления подрывом БЧ. 0 - канал не назначен.
+            type: int32
+            default: 0
+            min: 0
+            max: 16
