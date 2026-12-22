@@ -29,6 +29,10 @@ private:
 	int32_t m_current_type{-1};	// -1 гарантирует первичную инициализацию при старте
 
 	DEFINE_PARAMETERS(
+		(ParamFloat<px4::params::SENS_WH_MIN_ALT>) _param_wh_min_alt,
+		(ParamFloat<px4::params::SENS_WH_MIN_SPD>) _param_wh_min_spd,
+		(ParamFloat<px4::params::SENS_WH_MIN_DST>) _param_wh_min_dst,
+		(ParamBool<px4::params::SENS_WH_USE_FLN>) _param_wh_use_fln,
 		(ParamInt<px4::params::SENS_WH_TYPE>) _param_wh_type
 	)
 };

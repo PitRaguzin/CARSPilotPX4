@@ -160,7 +160,7 @@ int ZKTurbine::task_main()
 //if (ttt < hrt_absolute_time())
 //{
 //    ttt = hrt_absolute_time() + 5000000;
-//    PX4_INFO("PRM = %u", m_rpm);
+//    PX4_INFO("PRM = %" PRIu32, m_rpm);
 //}
 ////////////////////////// PR: ОСТАВИТЬ??????????????????????????? //////////////////////////////
         // 2.2. Управление взлётом (здесь может заменяться значение подаваемого газа)
@@ -175,7 +175,7 @@ int ZKTurbine::task_main()
                 {
                     if (wait_time == 0) // Не назначили время ожидания работы на холостом ходу
                     {
-                        PX4_INFO("TakeoffState: RPM=%u - waiting for timeout", m_rpm);
+                        PX4_INFO("TakeoffState: RPM=%" PRIu32 " - waiting for timeout", m_rpm);
                         wait_time = hrt_absolute_time() + _takeoff_idle_time;
                         _takeoff_state_timeout+= _takeoff_idle_time + 1000000; // Чтобы не было проблемы из-за того, что осталось меньше, чем нужно поработать
                     }

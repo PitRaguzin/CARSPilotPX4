@@ -1693,6 +1693,9 @@ constexpr StreamRateDefault streams_mode_normal[] = {
 	{"FUEL_STATUS", 1.0f},
 #endif // MAVLINK_MSG_ID_FUEL_STATUS
 #endif // !CONSTRAINED_FLASH
+#if defined(MAVLINK_MSG_ID_WH_STATUS)
+	{"WH_STATUS", 5.0f},
+#endif // MAVLINK_MSG_ID_WH_STATUS
 };
 
 constexpr StreamRateDefault streams_mode_onboard[] = {
@@ -1949,6 +1952,9 @@ constexpr StreamRateDefault streams_mode_config[] = {
 	{"FUEL_STATUS", 2.0f},
 #endif // MAVLINK_MSG_ID_FUEL_STATUS
 #endif // !CONSTRAINED_FLASH
+#if defined(MAVLINK_MSG_ID_WH_STATUS)
+	{"WH_STATUS", 5.0f},
+#endif // MAVLINK_MSG_ID_WH_STATUS
 };
 
 constexpr StreamRateDefault streams_mode_minimal[] = {

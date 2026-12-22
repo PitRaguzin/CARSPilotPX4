@@ -43,6 +43,27 @@ public:
 	/// @brief Публичная обёртка над protected-методом ModuleParams::updateParams()
 	void updateImplementationParams() { updateParams(); }
 
+	/// @brief Установка минимального значения высоты
+	/// @param alt - минимальное значение высоты
+	void SetMinAltitude(float alt) { m_min_altitude = alt; PX4_INFO("Min altitude: %f", (double)m_min_altitude); }
+
+	/// @brief Установка минимального значения скорости
+	/// @param spd - минимальное значение скорости
+	void SetMinSpeed(float spd) { m_min_speed = spd; PX4_INFO("Min speed: %f", (double)m_min_speed); }
+
+	/// @brief Установка минимального значения расстояния до точки "дом"
+	/// @param dst - минимальное значение расстояния до точки "дом"
+	void SetMinDistance(float dst) { m_min_distance = dst; PX4_INFO("Min distance: %f", (double)m_min_distance); }
+
+	/// @brief Установка значения использования флага полёта
+	/// @param isfl - значение использования флага полёта
+	void SetUseIsFlying(bool isfl) { m_use_is_flying = isfl; PX4_INFO("Min distance: %d", m_use_is_flying); }
+
+
 protected:
+	float m_min_altitude;				///<
+	float m_min_speed;				///<
+	float m_min_distance;				///<
+	bool m_use_is_flying;				///<
 	State m_current_state{State::NotInitState};	///< Текущее состояние БЧ
 };

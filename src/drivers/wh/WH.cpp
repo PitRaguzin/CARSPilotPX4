@@ -91,6 +91,8 @@ void WH::checkParameters(bool force)
 				{
 					m_impl = new_impl;
 					PX4_INFO("Switched to implementation %" PRId32, new_type);
+
+
 				}
 				else
 				{
@@ -103,6 +105,16 @@ void WH::checkParameters(bool force)
 		{
 			m_impl->updateImplementationParams();
 		}
+
+		/// Установка параметров ограничений
+		if (m_impl != nullptr)
+		{
+			m_impl->SetMinAltitude(_param_wh_min_alt.get());
+			m_impl->SetMinSpeed(_param_wh_min_spd.get());
+			m_impl->SetMinDistance(_param_wh_min_dst.get());
+			m_impl->SetUseIsFlying(_param_wh_use_fln.get() == 1);
+		}
+
 	}
 }
 
