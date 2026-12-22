@@ -53,7 +53,7 @@ public:
 	Gps(std::shared_ptr<Ekf> ekf);
 	~Gps();
 
-	// Sets both the health time of the checks (GNSS_REQ_TIME) and the EKF's waits (EKF2_REQ_GPS_H)
+	// Sets both the health time of the checks (GNSS_REQ_TIME) and the EKF's heading reset wait (EKF2_GPS_YAW_RST)
 	void setMinRequiredGnssHealthTime(uint64_t time_us);
 	void setCheckMask(int32_t check_mask);
 	void setData(const gnssSample &gps);
@@ -66,7 +66,6 @@ public:
 	void setVelocity(const Vector3f &vel);
 	void setFixType(const int fix_type);
 	void setNumberOfSatellites(const int num_satellites);
-	void setPdop(const float pdop);
 
 	gnssSample getDefaultGpsData();
 	const gnssSample &getData() const { return _gps_data; }
@@ -77,6 +76,8 @@ private:
 	static constexpr uint64_t kGpsDelayUs{110000};
 
 	gnssSample _gps_data{};
+	uint8_t _fix_type{3};
+	uint8_t _nsats{16};
 	Vector3f _gps_pos_rate{};
 
 	// The sensors module's checks, which set usable on every sample
